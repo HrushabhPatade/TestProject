@@ -1,0 +1,167 @@
+👉 Network + Local DB (Room) + Clean Architecture
+
+You’re now stepping into offline-first architecture 🚀
+
+🎯 What you want
+
+When user clicks POST:
+
+Send data to API ✅
+
+ALSO save it in Room DB ✅
+
+Later show data from DB (even offline) ✅
+
+🧠 Updated Flow (with Room)
+Button Click
+→ ViewModel
+→ Repository
+   → API call (POST)
+   → Save in Room DB
+→ ViewModel
+→ UI update
+📁 Updated Architecture
+data/
+ ├── api/
+ ├── db/                ✅ NEW
+ │    ├── AppDatabase.kt
+ │    ├── PostDao.kt
+ │    └── PostEntity.kt
+ ├── repository/
+ 
+domain/
+presentation/
+🔥 Step-by-Step Implementation
+🔹 1. Add Room Dependencies
+implementation("androidx.room:room-runtime:2.6.1")
+kapt("androidx.room:room-compiler:2.6.1")
+implementation("androidx.room:room-ktx:2.6.1")
+
+👉 Also add:
+
+kapt {
+    correctErrorTypes = true
+}
+🔹 2. Create Entity (DB Table)
+package com.example.testproject.data.db
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "posts")
+data class PostEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
+    val name: String?,
+    val job: String?
+)
+🔹 3. DAO (Database Access)
+package com.example.testproject.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+
+@Dao
+interface PostDao {
+
+    @Insert
+    suspend fun insertPost(post: PostEntity)
+
+    @Query("SELECT * FROM posts")
+    suspend fun getAllPosts(): List<PostEntity>
+}
+🔹 4. Database Class
+package com.example.testproject.data.db
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+
+@Database(entities = [PostEntity::class], version = 1)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun postDao(): PostDao
+}
+🔹 5. Initialize DB (in Activity for now)
+val db = Room.databaseBuilder(
+    applicationContext,
+    AppDatabase::class.java,
+    "post_db"
+).build()
+🔹 6. Update Repository
+class RepositoryImpl(
+    private val api: RetrofitAPI,
+    private val dao: PostDao
+) : MainRepository {
+
+    override suspend fun createPost(dataModal: DataModal): DataModal {
+        val response = api.createPost(dataModal)
+
+        // 🔥 Save to DB
+        dao.insertPost(
+            PostEntity(
+                name = response.name,
+                job = response.job
+            )
+        )
+
+        return response
+    }
+
+    override suspend fun getPosts(): List<GetDataModal> {
+        return api.getPosts()
+    }
+
+    // 🔥 Get from DB
+    suspend fun getLocalPosts(): List<PostEntity> {
+        return dao.getAllPosts()
+    }
+}
+🔹 7. Pass DAO to Repository
+val db = Room.databaseBuilder(
+    applicationContext,
+    AppDatabase::class.java,
+    "post_db"
+).build()
+
+val api = retrofit.create(RetrofitAPI::class.java)
+val repository = RepositoryImpl(api, db.postDao())
+🔥 What happens now
+When POST button clicked:
+API call → success → save to Room DB
+You can also fetch local data:
+viewModelScope.launch {
+    val localPosts = repository.getLocalPosts()
+}
+🧠 Interview-Level Understanding
+
+👉 "Why use Room with Retrofit?"
+
+Answer:
+
+Room is used for local caching and offline support. It improves performance and allows data persistence even without internet.
+
+🚀 Real App Pattern (VERY IMPORTANT)
+
+Most apps follow:
+
+API → Save to DB → UI observes DB
+
+👉 UI never directly depends on API
+
+🔥 Next Level Upgrade (Highly Recommended)
+
+Now your architecture can become:
+
+✅ Single Source of Truth (DB)
+✅ API → DB → UI
+✅ Live updates using Flow
+
+🚀 If you want next step
+
+I can upgrade THIS into:
+
+👉 Flow + Room + RecyclerView auto-update (like WhatsApp)
+👉 Offline-first architecture (industry level)
+👉 Cache + Network strategy (best practice)
+
+Just say: "make it offline-first pro" 😄
