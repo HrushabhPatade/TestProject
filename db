@@ -1,0 +1,40 @@
+🎯 Short Answer
+
+👉 You should add this inside MainActivity (for now)
+because that’s where you are currently doing manual dependency injection.
+
+📍 EXACT PLACE (in your code)
+
+Inside onCreate() — where you already create Retrofit:
+
+🔥 Replace this part:
+val api = retrofit.create(RetrofitAPI::class.java)
+val repository = RepositoryImpl(api)
+✅ WITH THIS:
+// 🔥 Room DB
+val db = Room.databaseBuilder(
+    applicationContext,
+    AppDatabase::class.java,
+    "post_db"
+).build()
+
+// API
+val api = retrofit.create(RetrofitAPI::class.java)
+
+// Repository (NOW with DB)
+val repository = RepositoryImpl(api, db.postDao())
+🧠 Why here?
+
+Because right now your flow is:
+
+MainActivity → creates everything manually
+
+So:
+
+Retrofit ✅
+
+Repository ✅
+
+ViewModelFactory ✅
+
+👉 All dependencies are wired in Activity
